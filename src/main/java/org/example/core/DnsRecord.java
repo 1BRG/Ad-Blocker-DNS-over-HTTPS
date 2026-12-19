@@ -23,4 +23,10 @@ public record DnsRecord(InetAddress ipAddress, RecordType type, int ttl, long cr
     {
         return System.currentTimeMillis() - createdAt >= ttl * 1000L;
     }
+
+    public int remainingTtl()
+    {
+        long elapsedSeconds = (System.currentTimeMillis() - createdAt) / 1000;
+        return (int) Math.max(1, ttl - elapsedSeconds);
+    }
 }

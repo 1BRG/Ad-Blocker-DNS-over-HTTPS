@@ -47,11 +47,15 @@ public class AdBlockResolver {
             return Collections.emptyList();
         }
 
-        dnsCache.putRecords(domain, type, records);
+        if (!records.isEmpty()) {
+            dnsCache.putRecords(domain, type, records);
+        }
         return records;
     }
 
     private List<DnsRecord> generateSinkhole(DnsRecord.RecordType type) {
-        return (type == DnsRecord.RecordType.A) ? SINKHOLE_A : SINKHOLE_AAAA;
+        DnsRecord sinkhole = (type == DnsRecord.RecordType.A ? SINKHOLE_A : SINKHOLE_AAAA).getFirst();
+        // New record per request, so its remaining TTL always starts from the full value
+        return List.of(new DnsRecord(sinkhole.ipAddress(), type, sinkhole.ttl()));
     }
 }

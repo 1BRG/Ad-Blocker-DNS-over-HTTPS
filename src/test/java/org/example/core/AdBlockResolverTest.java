@@ -81,4 +81,24 @@ class AdBlockResolverTest {
 
         verify(dnsCache).putRecords(domain, type, upstreamResponse);
     }
+
+    @Test
+    void resolveDomain_WhenUpstreamReturnsNoRecords_ShouldNotCache() throws Exception {
+        when(dnsCache.getRecords("github.com", DnsRecord.RecordType.AAAA)).thenReturn(null);
+        when(upstreamDnsClient.fetch("github.com", DnsRecord.RecordType.AAAA)).thenReturn(List.of());
+
+        assertTrue(adBlockResolver.resolveDomain("github.com", DnsRecord.RecordType.AAAA).isEmpty());
+
+        verify(dnsCache, never()).putRecords(any(), any(), any());
+    }
+
+    @Test
+    void resolveDomain_WhenBlockedTwice_ShouldCreateNewSinkholeRecord() {
+        when(domainFilter.isBlocked("ads.com")).thenReturn(true);
+
+        DnsRecord first = adBlockResolver.resolveDomain("ads.com", DnsRecord.RecordType.A).getFirst();
+        DnsRecord second = adBlockResolver.resolveDomain("ads.com", DnsRecord.RecordType.A).getFirst();
+
+        assertNotSame(first, second);
+    }
 }

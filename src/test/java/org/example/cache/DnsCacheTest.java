@@ -16,7 +16,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -62,4 +62,27 @@ public class DnsCacheTest {
         String expectedLog = String.format("[EXPIRED] %s (%s).", domain, DnsRecord.RecordType.A);
     }
 
+    @Test
+    void putRecords_EmptyList_ShouldNotBeCached()
+    {
+        dohCache.putRecords(domain, DnsRecord.RecordType.AAAA, List.of());
+
+        assertNull(dohCache.getRecords(domain, DnsRecord.RecordType.AAAA));
+    }
+
+    @Test
+    void getRecords_FreshEntryStoredDuringEviction_ShouldKeepFreshEntry() throws UnknownHostException {
+        List<DnsRecord> expired = List.of(new DnsRecord(InetAddress.getByName("8.8.8.8"), DnsRecord.RecordType.A, 0));
+        List<DnsRecord> fresh = List.of(new DnsRecord(InetAddress.getByName("9.9.9.9"), DnsRecord.RecordType.A, 300));
+        dohCache.putRecords(domain, DnsRecord.RecordType.A, expired);
+        // The [EXPIRED] log runs just before the removal, so it stands in for another thread
+        doAnswer(call -> {
+            dohCache.putRecords(domain, DnsRecord.RecordType.A, fresh);
+            return null;
+        }).when(logger).log(startsWith("[EXPIRED]"));
+
+        assertNull(dohCache.getRecords(domain, DnsRecord.RecordType.A));
+
+        assertEquals(fresh, dohCache.getRecords(domain, DnsRecord.RecordType.A));
+    }
 }

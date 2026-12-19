@@ -91,9 +91,9 @@ public class DohServer {
                     org.xbill.DNS.Record answerRecord = null;
 
                     if (record.type() == DnsRecord.RecordType.A && record.ipAddress() instanceof Inet4Address) {
-                        answerRecord = new ARecord(question.getName(), DClass.IN, record.ttl(), record.ipAddress());
+                        answerRecord = new ARecord(question.getName(), DClass.IN, record.remainingTtl(), record.ipAddress());
                     } else if (record.type() == DnsRecord.RecordType.AAAA && record.ipAddress() instanceof Inet6Address) {
-                        answerRecord = new AAAARecord(question.getName(), DClass.IN, record.ttl(), record.ipAddress());
+                        answerRecord = new AAAARecord(question.getName(), DClass.IN, record.remainingTtl(), record.ipAddress());
                     }
 
                     if (answerRecord != null) {

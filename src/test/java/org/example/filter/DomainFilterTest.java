@@ -7,6 +7,7 @@ import org.mockito.Mockito;
 
 import java.net.UnknownHostException;
 import java.util.HashSet;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -50,5 +51,24 @@ public class DomainFilterTest{
         DomainFilter domainFilter = new DomainFilter(blocklistProvider);
 
         assertTrue(domainFilter.isBlocked("google.com"));
+    }
+
+    @Test
+    void isBlocked_SubdomainOrDifferentCase_ShouldReturnTrue()
+    {
+        DomainFilter domainFilter = new DomainFilter(() -> Set.of("ads.com", "Tracker.NET"));
+
+        assertTrue(domainFilter.isBlocked("x.ads.com"));
+        assertTrue(domainFilter.isBlocked("A.B.ADS.com."));
+        assertTrue(domainFilter.isBlocked("tracker.net"));
+    }
+
+    @Test
+    void isBlocked_ParentOrSimilarName_ShouldReturnFalse()
+    {
+        DomainFilter domainFilter = new DomainFilter(() -> Set.of("x.ads.com"));
+
+        assertFalse(domainFilter.isBlocked("ads.com"));
+        assertFalse(domainFilter.isBlocked("notx.ads.com"));
     }
 }
